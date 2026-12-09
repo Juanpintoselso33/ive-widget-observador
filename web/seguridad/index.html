@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seguridad pública | El Observador</title>
+<meta name="description" content="Estimá qué proporción de las personas con tu perfil apoya medidas punitivas, según la encuesta de El Observador, la UMAD y Juan Pablo Ferreira.">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- Igual que el IVE: el marco arranca oculto y lo muestra el JS cuando tiene
+     el resultado. Sin JS queda el aviso de abajo. -->
+<noscript>
+  <div class="marco">
+    <h1 class="main-title">¿Quiénes apoyan las medidas punitivas en Uruguay?</h1>
+    <p class="subtitle">Este widget necesita JavaScript para calcular el resultado.</p>
+  </div>
+</noscript>
+
+<div id="error" class="marco" hidden></div>
+
+<div class="marco" id="widget" hidden>
+  <!-- El selector de pregunta sólo aparece cuando la URL no fija una
+       (`?pregunta=…`). Va arriba del título y no entre los campos: no es una
+       característica del lector, es qué se está midiendo. -->
+  <div class="selector-pregunta" id="selector-pregunta" role="radiogroup" aria-label="Medida" hidden></div>
+
+  <h1 class="main-title" id="titulo">&nbsp;</h1>
+  <!-- El enunciado TEXTUAL del cuestionario: el widget mide el acuerdo con esa
+       frase, y una paráfrasis cambiaría lo que el número significa. -->
+  <p class="subtitle enunciado">A los encuestados se les leyó esta frase: <em id="enunciado"></em>.</p>
+  <p class="subtitle" id="bajada">Entre uruguayos <em>con opinión formada</em> sobre el tema. Elegí un perfil:</p>
+
+  <div class="campos" id="campos"></div>
+
+  <div class="banda">
+    <div class="prob-bar-wrapper">
+      <div class="prob-endpoints">
+        <span class="prob-endpoint prob-endpoint--contra">En contra</span>
+        <span class="prob-endpoint prob-endpoint--favor">A favor</span>
+      </div>
+      <div class="prob-container">
+        <div class="prob-indicator" style="left: 50%;">
+          <div class="prob-label">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- `aria-live` atómico: el foco se queda en el desplegable, y sin esto un
+         lector de pantalla no anuncia el porcentaje nuevo. -->
+    <div class="result-card" role="status" aria-live="polite" aria-atomic="true">
+      <div class="result-number">—</div>
+      <div class="result-text">
+        <span id="texto-largo">El modelo estima que, entre quienes tienen estas
+        características y <em>postura definida</em>, ese es el porcentaje que
+        declara <span id="afirma"></span>.<br></span>
+        <strong id="frase"></strong>
+      </div>
+      <div class="result-nacional">
+        Promedio nacional:
+        <span class="result-nacional-value" id="nacional">—</span>
+        <span class="result-nacional-diff" id="brecha"></span>
+      </div>
+      <div class="result-neutral" id="neutral"></div>
+    </div>
+
+    <!-- LO QUE ALARGA LA NOTA VA EN DESPLEGABLES (pedido de Tomer, 9/12/2026):
+         arrancan cerrados para que el widget no ocupe media nota. -->
+    <details class="desplegable" id="bloque-comparacion">
+      <summary>Comparar con otros grupos</summary>
+      <div class="cuerpo">
+        <p class="nota-grupos">Porcentaje que se declaró a favor en cada grupo
+        de la encuesta, sin ajustar por las demás características.</p>
+        <div class="referencia-grupos" id="referencia-grupos"></div>
+        <div id="comparacion"></div>
+      </div>
+    </details>
+
+    <details class="desplegable" id="bloque-metodologia">
+      <summary>Cómo se calcula (ficha técnica)</summary>
+      <div class="cuerpo" id="metodologia"></div>
+    </details>
+
+    <div class="footer-text" id="pie-completo"></div>
+
+    <!-- El pie de la versión de la home carga lo que la caja no muestra: que el
+         cálculo es entre quienes tienen postura definida, la fuente y, si el
+         embed lo trae, el enlace a la nota (`&nota=https://…`). -->
+    <div class="footer-text" id="pie-caja"></div>
+  </div>
+</div>
+
+<script src="modelo.js"></script>
+<script src="widget.js"></script>
+</body>
+</html>

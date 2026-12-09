@@ -1,0 +1,98 @@
+<!--
+  ============================================================
+  CÓDIGO DE EMBED — Widget de seguridad (versión estática)
+  ============================================================
+
+  Reemplaza al embed de Streamlit (`seguridad-widget-embed.html`): igual que
+  el del IVE, es HTML y JavaScript, la cuenta corre en el navegador del lector
+  y no hay servidor que se duerma ni que se sature.
+
+  Se aloja en GitHub Pages:
+    https://juanpintoselso33.github.io/ive-widget-observador/seguridad/
+
+  ============================================================
+  CÓMO SE USA
+  ============================================================
+  Un div y el script al lado, como Flourish. NO LLEVA ALTURA: el widget avisa
+  cuánto mide y el script ajusta el iframe, también cuando el lector abre o
+  cierra un desplegable.
+
+  Hay UN WIDGET POR PREGUNTA, para publicarlas de a una (pedido de Tomer):
+  lo único que cambia entre los códigos es `pregunta=` en las dos URL.
+
+    politico_mano_dura   Votar a un político de mano dura
+    cadena_perpetua      Cadena perpetua por tres delitos graves
+    pena_muerte          Pena de muerte por homicidio
+    humillacion_presos   Humillación a los presos
+
+  Cada pregunta tiene dos versiones:
+    1) NOTA — el juego entero; la comparación con otros grupos y la ficha
+       técnica van en desplegables cerrados, para que no alargue la nota.
+    2) HOME — sólo el juego hasta el resultado. Se acomoda solo: en dos
+       columnas desde 1100px de ancho, en caja vertical en celular. Con
+       `&nota=` muestra un enlace "Ver la nota completa →" (sólo acepta
+       direcciones https de elobservador.com.uy).
+
+  El `<noscript>` no es decorativo: el iframe lo crea el script, así que sin
+  JavaScript el lector vería un espacio en blanco.
+-->
+
+
+<!-- ============================================================
+     EJEMPLO CON PENA DE MUERTE
+     ============================================================ -->
+
+<!-- 1) PARA LA NOTA -->
+<div class="seguridad-embed"
+     data-src="https://juanpintoselso33.github.io/ive-widget-observador/seguridad/?pregunta=pena_muerte"></div>
+<noscript>
+  <iframe src="https://juanpintoselso33.github.io/ive-widget-observador/seguridad/?pregunta=pena_muerte"
+          title="¿Quiénes apoyan la pena de muerte en Uruguay? — El Observador"
+          width="100%" height="330" frameborder="0" scrolling="no"
+          style="display:block;border:none;"></iframe>
+</noscript>
+<script src="https://juanpintoselso33.github.io/ive-widget-observador/seguridad/embed.js"></script>
+
+
+<!-- 2) PARA LA HOME — escritorio y móvil, el mismo código.
+     Reemplazar DIRECCION-DE-LA-NOTA por la URL de la nota cuando exista
+     (o borrar `&nota=…` entero si no va enlace). -->
+<div class="seguridad-embed"
+     data-src="https://juanpintoselso33.github.io/ive-widget-observador/seguridad/?pregunta=pena_muerte&resumen=1&nota=DIRECCION-DE-LA-NOTA"></div>
+<noscript>
+  <iframe src="https://juanpintoselso33.github.io/ive-widget-observador/seguridad/?pregunta=pena_muerte&resumen=1"
+          title="¿Quiénes apoyan la pena de muerte en Uruguay? — El Observador"
+          width="100%" height="330" frameborder="0" scrolling="no"
+          style="display:block;border:none;"></iframe>
+</noscript>
+<script src="https://juanpintoselso33.github.io/ive-widget-observador/seguridad/embed.js"></script>
+
+
+<!-- ============================================================
+     LAS CUATRO JUNTAS, CON SELECTOR (para una nota de cierre)
+     ============================================================ -->
+<div class="seguridad-embed"
+     data-src="https://juanpintoselso33.github.io/ive-widget-observador/seguridad/"></div>
+<noscript>
+  <iframe src="https://juanpintoselso33.github.io/ive-widget-observador/seguridad/"
+          title="Seguridad pública: quiénes apoyan las medidas punitivas — El Observador"
+          width="100%" height="330" frameborder="0" scrolling="no"
+          style="display:block;border:none;"></iframe>
+</noscript>
+<script src="https://juanpintoselso33.github.io/ive-widget-observador/seguridad/embed.js"></script>
+
+
+<!--
+  ============================================================
+  NOTAS
+  ============================================================
+
+  · VARIOS EN LA MISMA PÁGINA: alcanza con incluir el `<script>` una vez.
+    Convive con el embed del IVE: cada uno usa su propia clase.
+
+  · PESO: cada pregunta baja su modelo con las 10.000 réplicas que hacen falta
+    para calcular el margen de cada perfil (entre 600 KB y 1 MB comprimido).
+    La versión con selector baja las otras tres después de mostrar la primera.
+
+  · SI EL WIDGET APARECE CORTADO, el CMS está filtrando la etiqueta `<script>`.
+-->

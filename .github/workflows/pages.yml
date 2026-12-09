@@ -15,6 +15,9 @@ on:
       # llegaría a correr. Con esto, el despliegue falla hasta regenerar la
       # copia. Lo marcó Codex.
       - 'widgets/ive/model_coefficients.json'
+      # Lo mismo para el widget de seguridad: sus modelos y el exportador.
+      - 'widgets/seguridad/modelos/**'
+      - 'scripts/exportar_seguridad_web.py'
       - '.github/workflows/pages.yml'
   # Para poder republicar a mano sin tener que tocar un archivo.
   workflow_dispatch:
@@ -64,6 +67,11 @@ jobs:
           print('modelo del widget sincronizado')
           PY
 
+      # Seguridad: `web/seguridad/datos/` es una exportación de
+      # `widgets/seguridad/modelos/`. Se regenera en memoria y se compara.
+      - name: Verificar que los datos del widget de seguridad no estén desactualizados
+        run: python3 scripts/exportar_seguridad_web.py --verificar
+
       # LOS TESTS CORREN ANTES DE PUBLICAR, y no es ceremonia: la paridad entre
       # el JS y el Python es lo único que garantiza que el widget publicado dé
       # los mismos números que el modelo entrenado, y sin este paso el workflow
@@ -81,6 +89,9 @@ jobs:
           # sin eso el deploy quedaba verde sin probar nunca el layout.
           python -m pip install --quiet pytest playwright
           IVE_EXIGIR_NAVEGADOR=1 python -m pytest web/ive/tests/ -q
+          # La paridad de seguridad recorre los 4.032 resultados con 10.000
+          # réplicas cada uno en Python puro: tarda un par de minutos.
+          IVE_EXIGIR_NAVEGADOR=1 python -m pytest web/seguridad/tests/ -q
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

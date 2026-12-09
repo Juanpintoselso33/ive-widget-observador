@@ -1,0 +1,665 @@
+/* ===========================================================================
+   Widget de seguridad — El Observador. Versión estática.
+   COPIA de web/ive/estilo.css más el bloque del final, que es lo propio de
+   este widget (selector de pregunta, desplegables, línea del promedio
+   nacional). Lo común se cambia en los dos archivos.
+
+   Los valores salen del Figma "Producto UY", página Widget IVE, y son LOS
+   MISMOS que usa `shared/styles.py::get_observador_css()` en la versión
+   Streamlit: este archivo es esa hoja sin los selectores del framework.
+   La referencia con el detalle de cada número está en
+   `docs/diseno/figma-producto-uy.md`.
+
+   Si hay que cambiar un color o un tamaño, cambiarlo EN LOS DOS LADOS o las
+   dos versiones se separan.
+   =========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=Libre+Baskerville:wght@400;700&display=swap');
+
+:root {
+  /* SON DOS VERDES, no uno: el del titular y el de las superficies sólidas. */
+  --primary: #006B36;
+  --solid: #0D443B;
+  /* Naranja y azul: los mismos del gradiente y de las diferencias. */
+  --accent: #F57F00;
+  --azul: #93B6EE;
+  --background: #FFFFFF;
+  --banda: #EDEDED;
+  --text: #1B1B19;
+  --text-muted: #999998;
+  --border: #D0CFCF;
+  --card-bg: #FFFFFF;
+  --card-shadow: rgba(0, 0, 0, 0.15);
+  --input-bg: #F2F2F2;
+  --input-text: #515151;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* CUALQUIER regla de autor que declare `display` pisa el `[hidden]` del
+   navegador, que es sólo `display: none` del user-agent. Sin esto, los paneles
+   de comparación —que son `display: grid`— se mostraban los CUATRO a la vez,
+   apilados, aunque el JS los marcara ocultos. Las solapas funcionaban y no se
+   notaba que estaban de más hasta comparar el alto contra la versión
+   Streamlit. */
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 19px;
+  color: var(--text);
+  background: var(--background);
+}
+
+/* El marco: 698px, filete superior de 2px y sombra. */
+.marco {
+  max-width: 698px;
+  margin: 0 auto;
+  border-top: 2px solid var(--primary);
+  box-shadow: 0 5px 6px var(--card-shadow);
+  padding: 1.5rem 0.8rem 2rem 0.8rem;
+}
+
+/* ---------- Titulares ---------- */
+.main-title {
+  font-family: 'Libre Baskerville', Georgia, serif;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--primary);
+  line-height: 42px;
+  letter-spacing: 0;
+  /* El texto mide 126px (tres líneas de 42, que es lo que dice el Figma); el
+     relleno lleva el bloque a los 169 que ocupa en la versión publicada. Ese
+     aire extra no sale del Figma: se lo agrega Streamlit a los `h1`, y se
+     replica acá para que las dos versiones se vean iguales puestas al lado. */
+  margin: 0;
+  padding: 21px 0 22px 0;
+}
+
+/* La bajada usa la variante CONDENSED, que en Instrument Sans sale del eje de
+   ancho: `font-stretch: 75%`. No es otra familia. */
+.subtitle {
+  font-size: 23px;
+  font-stretch: 75%;
+  color: var(--text);
+  line-height: 23px;
+  margin: 0 0 1rem 0;
+}
+
+/* La bajada del bloque de comparación lleva un poco más de aire abajo que la
+   del encabezado: son los 6px que faltaban para que las solapas cayeran donde
+   caen en la versión publicada. Va apuntada a ese bloque para no mover la
+   bajada principal, que ya coincidía. */
+#bloque-comparacion .subtitle { margin-bottom: 22px; }
+
+.section-header {
+  font-family: 'Libre Baskerville', Georgia, serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0;
+  margin: 0 0 0.75rem 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--text);
+}
+
+/* ---------- Formulario ---------- */
+/* Dos columnas, y se MANTIENEN en móvil: el frame de 331px del Figma las
+   conserva. */
+.campos {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  /* El espaciado está igualado al de la versión publicada, no elegido: con el
+     gap original el formulario medía 311px contra los 346 de Streamlit y el
+     widget quedaba notoriamente más apretado. */
+  gap: 1.6rem 1rem;
+  /* El aire entre el último desplegable y el borde de la banda gris. Sin esto
+     el select quedaba PEGADO al gris: al igualar la distancia campos→barra se
+     le había cargado todo el espacio al relleno de la banda, y el reparto
+     quedaba de 0px arriba y 65 abajo contra los 19 y 33 del original. */
+  margin-bottom: 19px;
+}
+
+.campo { display: flex; flex-direction: column; }
+
+/* La etiqueta y el signo de ayuda en los extremos: en la versión publicada el
+   signo va pegado al borde derecho del campo, no al final del texto. */
+.campo label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 19px;
+  font-weight: 400;
+  color: var(--text);
+  margin-bottom: 0.45rem;
+}
+
+/* El control del Figma: relleno gris, borde de 1px, radio 9 y alto 37. El
+   `appearance: none` es lo que permite fijar el alto: con el select nativo, el
+   alto lo decide el sistema operativo y cada navegador lo dibuja distinto. */
+.campo select {
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: inherit;
+  font-size: 19px;
+  color: var(--input-text);
+  background-color: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  height: 37px;
+  padding: 0 2rem 0 0.75rem;
+  width: 100%;
+  cursor: pointer;
+  /* La flecha, dibujada como SVG en el fondo para no depender de una fuente
+     de íconos ni de un elemento extra. */
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23515151' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 16px;
+}
+
+.campo select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  border-color: var(--primary);
+}
+
+/* ---------- La banda gris ---------- */
+/* LOS ESPACIOS ENTRE BLOQUES DE ACÁ ABAJO ESTÁN IGUALADOS a la versión
+   publicada, no elegidos a ojo: Streamlit inserta un hueco propio entre cada
+   bloque vertical, y sin replicarlo el widget entero quedaba 172px más corto
+   y visiblemente más apretado. Se midió la distancia entre el tope de cada
+   sección y el de la siguiente en las dos versiones. */
+/* Del gradiente al pie el diseño va sobre #EDEDED: es un tercio del área. Los
+   márgenes negativos la sacan a sangre hasta los bordes del marco. */
+.banda {
+  background: var(--banda);
+  margin: 0 -0.8rem -2rem -0.8rem;
+  padding: 25px 0.8rem 19px 0.8rem;
+}
+
+/* ---------- Barra de probabilidad ---------- */
+.prob-bar-wrapper { margin: 0.5rem 0 24px 0; }
+
+.prob-endpoints {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.prob-endpoint { font-size: 19px; font-weight: 400; color: var(--text); }
+
+/* Gradiente de DOS paradas, naranja a azul. */
+.prob-container {
+  background: linear-gradient(90deg, var(--accent) 0%, var(--azul) 100%);
+  border-radius: 6px;
+  height: 31px;
+  position: relative;
+  margin-top: 2.2rem;
+}
+
+.prob-indicator {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 2px;
+  background: var(--text);
+  transform: translateX(-1px);
+  transition: left 0.25s ease;
+}
+
+/* La pastilla va ARRIBA de la barra, como en los dos frames del Figma. */
+.prob-label {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 6px;
+  background: var(--text);
+  color: #FFFFFF;
+  font-size: 19px;
+  font-weight: 400;
+  padding: 3px 10px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+
+/* ---------- Tarjeta de resultado ---------- */
+/* Sin borde: en el Figma se separa sólo por la sombra. */
+.result-card {
+  background: var(--card-bg);
+  border: none;
+  border-radius: 10px;
+  /* El relleno inferior está igualado al de la versión publicada (la tarjeta
+     mide 200px ahí y medía 191 acá), no elegido a ojo. */
+  padding: 1.5rem 1.5rem 1.8rem 1.5rem;
+  box-shadow: 0 5px 6px var(--card-shadow);
+  margin-bottom: 1rem;
+}
+
+/* El número grande NO va en el verde del titular: va en el sólido. */
+.result-number {
+  font-size: 50px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--solid);
+  margin-bottom: 0.35rem;
+}
+
+.result-text { font-size: 19px; color: var(--text); line-height: 1.6; }
+.result-text strong { color: var(--solid); }
+
+/* ---------- Comparación por grupos ---------- */
+.solapas {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 2.5rem;
+  padding: 0;
+}
+
+.solapa {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 9px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.solapa[aria-selected="true"] {
+  background: var(--solid);
+  border-color: var(--solid);
+  color: #FFFFFF;
+}
+
+.solapa:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+/* Grid y no flex: con flex, los grupos que pasan a una segunda fila se estiran
+   para llenarla y quedan desalineados respecto de la primera. Cuatro columnas
+   FIJAS, que además es lo único que permite sacarle el borde izquierdo a la
+   primera celda DE CADA FILA. */
+.grupo-cifras {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem 0;
+}
+
+.grupo-celda {
+  padding: 0.25rem 0.75rem;
+  border-left: 1px solid var(--border);
+  text-align: left;
+}
+
+.grupo-celda:nth-child(4n + 1) { border-left: none; padding-left: 0; }
+
+.grupo-celda-label {
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text);
+  margin-bottom: 0.4rem;
+  line-height: 1.35;
+  min-height: 2.7em;
+  /* Sin esto, "Terciaria incompleta" se corta por la mitad. */
+  overflow-wrap: normal;
+  word-break: keep-all;
+  hyphens: none;
+}
+
+.grupo-celda-valor { font-size: 25px; font-weight: 500; color: var(--text); line-height: 1; }
+
+.grupo-celda-delta { font-size: 17px; font-weight: 700; margin-top: 0.2rem; }
+.grupo-celda-delta--sube { color: var(--azul); }
+.grupo-celda-delta--baja { color: var(--accent); }
+
+.grupo-nota-ref { margin-top: 19px; font-size: 16px; color: var(--text-muted); }
+
+/* ---------- Varios ---------- */
+.editorial-divider { border: none; border-top: 1px solid var(--border); margin: 57px 0 38px 0; }
+
+/* El desplegable de metodología, con <details> nativo. */
+.metodologia {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  margin-top: 0;
+  padding: 0 0.9rem;
+}
+
+.metodologia > summary {
+  cursor: pointer;
+  padding: 0.7rem 0;
+  font-size: 17px;
+  color: var(--text-muted);
+  list-style: none;
+}
+
+.metodologia > summary::-webkit-details-marker { display: none; }
+
+.metodologia > summary::before {
+  content: "›";
+  display: inline-block;
+  margin-right: 0.5rem;
+  transition: transform 0.15s ease;
+}
+
+.metodologia[open] > summary::before { transform: rotate(90deg); }
+
+.metodologia .cuerpo { font-size: 17px; line-height: 1.6; padding-bottom: 0.8rem; }
+.metodologia .cuerpo ol { padding-left: 1.2rem; }
+
+.footer-text {
+  font-size: 16px;
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin-top: 47px;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.footer-text strong { color: var(--text-muted); }
+.footer-text a { color: var(--primary); }
+
+/* ---------- Móvil ---------- */
+/* EL MÓVIL DEL FIGMA MANTIENE DOS COLUMNAS DE CAMPOS: el frame de 331px las
+   conserva, así que acá no se apila nada. */
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  .campo label { font-size: 16px; }
+  .main-title { font-size: 24px; line-height: 32px; }
+  .subtitle { font-size: 19px; line-height: 20px; }
+  .result-number { font-size: 40px; }
+  /* En el frame de 331px la barra mide 18px, no 31. */
+  .prob-container { height: 18px; }
+  .prob-endpoint, .prob-label { font-size: 16px; }
+  /* Dos columnas, como el frame de 331px. El borde separador se saca entero:
+     a ese ancho no hay lugar para el padding que pide. */
+  .grupo-cifras { grid-template-columns: repeat(2, 1fr); gap: 0.75rem 1rem; }
+  .grupo-celda, .grupo-celda:nth-child(4n + 1) { border-left: none; padding: 0 0 0.25rem 0; }
+  .grupo-celda-label { min-height: 0; }
+}
+
+/* ---------- Desplegables en celular ----------
+   Abajo de 400px la flecha se achica y cede relleno —lo justo para que
+   "Terciaria completa o más" entre a 360px con la letra en 11px— y la letra base baja a 16px.
+   Si aun así la opción elegida no entra, widget.js le achica la letra a ese
+   desplegable (`ajustarLetraDesplegables`). Alineados al pie, los
+   desplegables de una fila quedan parejos aunque una etiqueta parta en dos
+   renglones. */
+@media (max-width: 599px) {
+  .campos { align-items: end; }
+}
+@media (max-width: 400px) {
+  .campo select { font-size: 16px; padding: 0 1.4rem 0 0.5rem; background-position: right 0.45rem center; background-size: 13px; }
+}
+
+/* El signo de ayuda al lado de cada etiqueta: es el `help=` de los selectbox
+   de la versión Streamlit, que ahí se dibuja como un signo de pregunta en un
+   círculo. */
+.ayuda {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.05em;
+  height: 1.05em;
+  margin-left: 0;
+  flex: 0 0 auto;
+  border: 1px solid var(--text-muted);
+  border-radius: 50%;
+  font-size: 0.72em;
+  line-height: 1;
+  color: var(--text-muted);
+  cursor: help;
+  vertical-align: middle;
+}
+
+/* ===========================================================================
+   LA VERSIÓN RESUMIDA, MÁS COMPACTA
+   ===========================================================================
+   Pedido de Tomer el 21/9/2026: la versión de la home "te ocupa una banda" —va
+   a todo el ancho— y pidió dejar menos espacio entre las partes. Sólo la
+   resumida: la nota larga quedó bien y no se toca. Los espacios de arriba
+   estaban igualados a los que agregaba Streamlit; acá se achican. Va ANTES
+   del bloque de dos columnas, que pisa lo que necesita. */
+#widget.resumen { padding-top: 0.75rem; }
+.resumen .main-title { padding: 6px 0 10px 0; }
+.resumen .subtitle { margin-bottom: 0.7rem; }
+.resumen .campos { gap: 0.95rem 1rem; margin-bottom: 14px; }
+.resumen .campo label { margin-bottom: 0.3rem; }
+.resumen .banda { padding-top: 14px; padding-bottom: 12px; }
+.resumen .prob-bar-wrapper { margin: 0 0 14px 0; }
+.resumen .result-card { padding: 1rem 1.2rem 1.1rem 1.2rem; margin-bottom: 0.5rem; }
+.resumen .result-text { line-height: 1.45; }
+.resumen .footer-text { margin-top: 14px; padding-top: 0.6rem; line-height: 1.45; }
+
+/* ===========================================================================
+   LA VERSIÓN RESUMIDA EN ESCRITORIO — dos columnas
+   ===========================================================================
+   Pedido de Tomer el 21/9/2026: en la home del diario, vista desde una
+   computadora, el widget va "menos largo y más ancho". No es otra URL: la
+   versión resumida (`?resumen=1`) se acomoda así sola cuando tiene 1100px o
+   más, y vuelve a ser la caja vertical cuando no. Es la caja —sin
+   comparación ni metodología— reacomodada en dos columnas: los ocho campos en
+   una grilla de 4×2 a la izquierda, el resultado a la derecha, y la banda gris
+   abajo con la barra a todo el ancho y el pie.
+
+   NO HAY FRAME DE ESTO EN EL FIGMA: se buscó en el archivo "Producto UY", en el
+   chat y en el correo, y sólo existen la versión de escritorio y la móvil para
+   nota. Por eso no se inventa estilo: son los mismos colores, tipografías y
+   componentes, reacomodados. Si la diseñadora manda un frame, manda el frame.
+
+   La tarjeta sale de la banda gris (la mueve widget.js), así que pierde la
+   sombra —sobre blanco no la necesita para separarse— y toma el gris de la
+   banda como fondo: sigue leyéndose como "esto es el resultado". */
+#widget.apaisado { max-width: 1240px; }
+
+.apaisado .main-title { padding: 6px 0 10px 0; }
+
+.apaisado .fila-apaisada {
+  display: grid;
+  /* Los campos toman lo justo (la suma de los mínimos de sus columnas) y la
+     tarjeta se queda con el resto: cuanto más ancha, menos renglones tiene su
+     texto y menos alta queda la fila. Con la tarjeta fija en 290px era ella
+     la que estiraba la fila y abría un hueco entre las dos filas de campos. */
+  grid-template-columns: auto minmax(290px, 1fr);
+  gap: 24px;
+  align-items: center;
+  margin-bottom: 19px;
+}
+
+/* Las columnas NO son parejas: cada una tiene de mínimo lo que pide el texto
+   más largo que puede mostrar —"Terciaria completa o más" 232px, "Delgado
+   (Coalición)" 196px, "Personas en el hogar" con su signo de ayuda 172px—, y
+   el sobrante se reparte. Con cuatro iguales esas dos opciones se cortaban
+   hasta en 1280px (lo marcó Codex). La suma de los mínimos es la que fija el
+   corte de 1100px de `ANCHO_COLUMNAS` en modelo.js: si se tocan, se re-mide. El
+   orden de los campos es fijo —edad, religiosidad, sexo, región arriba;
+   educación, hijos, balotaje, hogar abajo—, así que la primera columna es la
+   de educación y la tercera la de balotaje. Si cambia el orden de los
+   campos, estas proporciones cambian con él. */
+.apaisado .campos {
+  grid-template-columns: minmax(232px, 1.25fr) minmax(122px, 0.7fr) minmax(196px, 1fr) minmax(172px, 1fr);
+  gap: 0.8rem 0.8rem;
+  margin-bottom: 0;
+}
+
+/* Un punto menos que en la caja: a 17px las etiquetas y las opciones largas
+   piden columnas más anchas y el corte subía de 1100px. */
+.apaisado .campo label { font-size: 16px; }
+
+.apaisado .result-card {
+  margin: 0;
+  background: var(--banda);
+  box-shadow: none;
+  padding: 1.25rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.apaisado .result-card { align-self: stretch; }
+.apaisado .result-number { font-size: 42px; }
+.apaisado .result-text { font-size: 16px; line-height: 1.4; }
+
+/* La banda queda sólo con la barra y el pie: no necesita el aire de arriba
+   que tenía para separarse del formulario, porque ahora la separa la fila. */
+.apaisado .banda { padding-top: 12px; }
+
+/* SIN REPLIEGUE POR CSS: la clase `.apaisado` la pone y la saca widget.js
+   según el ancho disponible, y en angosto la tarjeta vuelve a su lugar dentro
+   de la banda. Así la versión resumida en móvil es la caja de siempre, no una
+   parecida — el repliegue que había acá dejaba la tarjeta arriba de la barra
+   y con otro fondo. */
+
+/* Ajustes finos del apaisado, vistos en la captura a 1280:
+
+   · Si una etiqueta llega a partir en dos renglones bajaba su desplegable,
+     que quedaba desalineado de los otros tres de la fila. Alineados al pie,
+     los cuatro desplegables de una fila quedan a la misma altura igual.
+   · La barra y el pie tenían entre sí los 71px que les corresponden en la
+     nota, donde hay mucho más contenido alrededor; acá sobraban. */
+.apaisado .campos { align-items: end; }
+.apaisado .campo select { font-size: 16px; }
+.apaisado .prob-bar-wrapper { margin-bottom: 6px; }
+.apaisado .footer-text { margin-top: 12px; }
+
+/* ===========================================================================
+   LO PROPIO DEL WIDGET DE SEGURIDAD
+   =========================================================================== */
+
+/* Seis campos en dos columnas, ordenados POR COLUMNA: quién sos a la
+   izquierda (edad, sexo, educación), qué pensás y qué te pasó a la derecha.
+   Es el reparto de la versión Streamlit. */
+.campos {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(3, auto);
+}
+
+/* El selector de las cuatro preguntas: las mismas píldoras de las solapas. */
+.selector-pregunta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px 0;
+}
+.selector-etiqueta { font-size: 16px; color: var(--text-muted); margin-right: 2px; }
+.selector-pregunta .solapa { line-height: 1.2; white-space: normal; text-align: left; }
+.selector-pregunta .solapa[aria-checked="true"] {
+  background: var(--solid);
+  border-color: var(--solid);
+  color: #FFFFFF;
+}
+
+.enunciado em { font-style: italic; }
+.subtitle { line-height: 1.15; }
+
+/* La línea del promedio nacional y la de los que no toman posición: las de
+   `shared/styles.py`. */
+.result-nacional {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+  font-size: 17px;
+  color: var(--text);
+}
+.result-nacional-value { font-weight: 700; }
+.result-nacional-diff { font-weight: 400; }
+.result-neutral { margin-top: 0.75rem; font-size: 17px; color: var(--text-muted); }
+.result-neutral:empty { display: none; }
+
+
+/* ---------- Desplegables ----------
+   Pedido de Tomer: lo que alarga la nota (la comparación y la ficha técnica)
+   va detrás de un botón que abre y cierra. Son <details> nativos —funcionan
+   con teclado y lector de pantalla sin JS extra— con el resumen dibujado como
+   botón. */
+.desplegable {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card-bg);
+  margin-top: 14px;
+}
+.desplegable > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--solid);
+  border-radius: 8px;
+}
+.desplegable > summary::-webkit-details-marker { display: none; }
+.desplegable > summary::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform 0.15s ease;
+}
+.desplegable[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.desplegable > summary:hover { background: #F7F7F7; }
+.desplegable > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.desplegable[open] > summary { border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; }
+.desplegable .cuerpo { padding: 1rem; font-size: 17px; line-height: 1.55; }
+.desplegable .cuerpo p { margin: 0 0 0.8rem 0; }
+.desplegable .cuerpo ul { padding-left: 1.2rem; margin: 0 0 0.8rem 0; }
+.desplegable .cuerpo code { font-size: 0.9em; }
+.desplegable .solapas { margin-bottom: 1.5rem; }
+
+.nota-grupos { color: var(--text-muted); font-size: 16px; }
+.referencia-grupos {
+  font-size: 17px;
+  margin: 0 0 1rem 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--banda);
+  border-radius: 6px;
+}
+
+.footer-text { margin-top: 24px; }
+
+.enlace-nota { font-weight: 600; white-space: nowrap; }
+
+/* Mientras baja el modelo de otra pregunta, el resultado viejo se atenúa en
+   vez de quedar a la vista como si fuera el de la pregunta nueva. */
+#widget.cargando .result-card,
+#widget.cargando .prob-bar-wrapper { opacity: 0.35; transition: opacity 0.15s; }
+
+@media (max-width: 640px) {
+  .result-nacional, .result-neutral, .desplegable > summary, .desplegable .cuerpo { font-size: 16px; }
+  .desplegable .cuerpo { padding: 0.8rem; }
+  .selector-pregunta .solapa { font-size: 15px; padding: 7px 9px; }
+}
+
+/* ---------- Versión resumida ---------- */
+.resumen .result-nacional { margin-top: 0.6rem; padding-top: 0.6rem; font-size: 16px; }
+.resumen .enunciado { font-size: 18px; margin-bottom: 0.6rem; }
+
+/* En dos columnas (desde 1100px) los seis campos van en una grilla de 3x2.
+   Mínimos por columna: "Terciaria completa o más" (educación) en la primera y
+   "Extrema izquierda (0)" y la etiqueta de víctima en las otras dos. */
+.apaisado .campos {
+  grid-template-rows: repeat(2, auto);
+  grid-template-columns: minmax(214px, 1fr) minmax(200px, 1fr) minmax(214px, 1fr);
+}

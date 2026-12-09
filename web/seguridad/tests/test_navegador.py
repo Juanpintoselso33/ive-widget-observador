@@ -1,0 +1,167 @@
+"""El widget de seguridad en un navegador de verdad.
+
+`test_paridad.py` prueba la cuenta en Node; esto prueba lo que la cuenta no
+ve: que la página arranque en sus cuatro variantes, que los desplegables abran
+y cierren, que el iframe embebido siga la altura del contenido, que no haya
+scroll horizontal en celular y que cambiar de pregunta cambie el número.
+
+Igual que el IVE: sin Playwright/Chrome se saltea, salvo con
+`IVE_EXIGIR_NAVEGADOR=1` (la CI de Pages), donde no poder correr es un error.
+"""
+
+import functools
+import http.server
+import os
+import threading
+from pathlib import Path
+
+import pytest
+
+EXIGIR = bool(os.environ.get("IVE_EXIGIR_NAVEGADOR"))
+if EXIGIR:
+    import playwright.sync_api as playwright_api
+else:
+    playwright_api = pytest.importorskip("playwright.sync_api")
+
+WEB = Path(__file__).resolve().parents[2]
+
+# Una página que embebe el widget como lo hará el diario.
+NOTA = """<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0"><p>Texto de la nota.</p>
+<div class="seguridad-embed" data-src="/seguridad/?pregunta=pena_muerte"></div>
+<script src="/seguridad/embed.js"></script><p>Sigue la nota.</p></body></html>"""
+
+
+@pytest.fixture(scope="module")
+def base():
+    class Callado(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def do_GET(self):
+            if self.path.startswith("/_nota.html"):
+                cuerpo = NOTA.encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(cuerpo)))
+                self.end_headers()
+                self.wfile.write(cuerpo)
+                return
+            super().do_GET()
+
+    srv = http.server.ThreadingHTTPServer(
+        ("127.0.0.1", 0), functools.partial(Callado, directory=str(WEB)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{srv.server_address[1]}"
+    srv.shutdown()
+
+
+@pytest.fixture(scope="module")
+def navegador():
+    with playwright_api.sync_playwright() as p:
+        try:
+            b = p.chromium.launch(headless=True, channel="chrome")
+        except Exception as e:
+            if EXIGIR:
+                raise
+            pytest.skip(f"no hay Chrome para Playwright: {e}")
+        yield b
+        b.close()
+
+
+def _abrir(navegador, url, ancho):
+    pg = navegador.new_page(viewport={"width": ancho, "height": 900})
+    errores = []
+    pg.on("pageerror", lambda e: errores.append(str(e)))
+    pg.goto(url)
+    pg.wait_for_selector("#widget:not([hidden])", timeout=20000)
+    pg.evaluate("document.fonts.ready")
+    return pg, errores
+
+
+@pytest.mark.parametrize("ancho", [320, 390, 1440])
+@pytest.mark.parametrize("query", ["", "?pregunta=humillacion_presos",
+                                   "?pregunta=pena_muerte&resumen=1"])
+def test_arranca_sin_errores_y_sin_scroll_horizontal(navegador, base, query, ancho):
+    pg, errores = _abrir(navegador, f"{base}/seguridad/{query}", ancho)
+    assert not errores
+    assert pg.text_content(".result-number").strip().endswith("%")
+    assert pg.evaluate("document.documentElement.scrollWidth") <= ancho
+    assert pg.is_hidden("#error")
+    pg.close()
+
+
+def test_pregunta_fija_sin_selector_y_con_selector_sin_fijar(navegador, base):
+    pg, _ = _abrir(navegador, f"{base}/seguridad/?pregunta=cadena_perpetua", 390)
+    assert pg.query_selector("#selector-pregunta") is None
+    assert "cadena perpetua" in pg.text_content("#titulo")
+    pg.close()
+
+    pg, _ = _abrir(navegador, f"{base}/seguridad/", 390)
+    assert pg.is_visible("#selector-pregunta")
+    antes = pg.text_content("#titulo")
+    pg.click('#selector-pregunta [data-slug="humillacion_presos"]')
+    pg.wait_for_function("!document.getElementById('widget').classList.contains('cargando')"
+                         " && document.getElementById('titulo').textContent.includes('humillación')")
+    assert pg.text_content("#titulo") != antes
+    assert pg.get_attribute('[data-slug="humillacion_presos"]', "aria-checked") == "true"
+    pg.close()
+
+
+def test_los_desplegables_arrancan_cerrados_y_abren_y_cierran(navegador, base):
+    pg, _ = _abrir(navegador, f"{base}/seguridad/?pregunta=pena_muerte", 390)
+    for bloque in ("#bloque-comparacion", "#bloque-metodologia"):
+        cuerpo = f"{bloque} .cuerpo"
+        assert pg.is_hidden(cuerpo)
+        pg.click(f"{bloque} summary")
+        assert pg.is_visible(cuerpo)
+        pg.click(f"{bloque} summary")
+        assert pg.is_hidden(cuerpo)
+    pg.close()
+
+
+def test_la_home_no_trae_desplegables_y_el_enlace_solo_va_al_diario(navegador, base):
+    nota = "https://www.elobservador.com.uy/nacional/x-n1"
+    pg, _ = _abrir(navegador, f"{base}/seguridad/?pregunta=pena_muerte&resumen=1&nota={nota}", 390)
+    assert pg.query_selector("#bloque-comparacion") is None
+    assert pg.query_selector("#bloque-metodologia") is None
+    assert pg.get_attribute(".enlace-nota", "href") == nota
+    assert pg.get_attribute(".enlace-nota", "target") == "_top"
+    pg.close()
+
+    pg, _ = _abrir(navegador, f"{base}/seguridad/?pregunta=pena_muerte&resumen=1&nota=https://malo.com/", 390)
+    assert pg.query_selector(".enlace-nota") is None
+    pg.close()
+
+
+@pytest.mark.parametrize("ancho", [390, 1440])
+def test_el_iframe_sigue_la_altura_al_abrir_y_cerrar(navegador, base, ancho):
+    pg = navegador.new_page(viewport={"width": ancho, "height": 900})
+    pg.goto(f"{base}/_nota.html")
+    marco = pg.frame_locator(".seguridad-embed iframe")
+    marco.locator("#widget:not([hidden])").wait_for(timeout=20000)
+
+    def alturas():
+        frame = pg.frame(name="seguridad-1")
+        contenido = frame.evaluate(
+            "Math.ceil(document.getElementById('widget').getBoundingClientRect().bottom + scrollY)")
+        return int(pg.get_attribute(".seguridad-embed iframe", "height")), contenido
+
+    # Se mide con la altura ya ASENTADA: el primer aviso sale antes de que
+    # bajen las fuentes de Google, y con la tipografía final el widget crece.
+    pg.frame(name="seguridad-1").evaluate("document.fonts.ready")
+    pg.wait_for_timeout(1500)
+    cerrado, contenido = alturas()
+    assert abs(cerrado - contenido) <= 2
+
+    marco.locator("#bloque-metodologia summary").click()
+    pg.wait_for_function(f"+document.querySelector('.seguridad-embed iframe').height > {cerrado + 200}")
+    abierto, contenido = alturas()
+    assert abs(abierto - contenido) <= 2
+
+    marco.locator("#bloque-metodologia summary").click()
+    pg.wait_for_function(f"+document.querySelector('.seguridad-embed iframe').height < {abierto - 200}")
+    vuelta, _ = alturas()
+    assert abs(vuelta - cerrado) <= 2
+    pg.close()
