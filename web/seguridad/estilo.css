@@ -654,7 +654,6 @@ body {
 
 /* ---------- Versión resumida ---------- */
 .resumen .result-nacional { margin-top: 0.6rem; padding-top: 0.6rem; font-size: 16px; }
-.resumen .enunciado { font-size: 18px; margin-bottom: 0.6rem; }
 
 /* En dos columnas (desde 1100px) los seis campos van en una grilla de 3x2.
    Mínimos por columna: "Terciaria completa o más" (educación) en la primera y
@@ -691,3 +690,17 @@ button.ayuda[aria-expanded="true"] { color: var(--solid); border-color: var(--so
 .campo:nth-child(-n+3) .ayuda-texto { left: 0; }
 .campo:nth-child(n+4) .ayuda-texto { right: 0; }
 .aviso-selector { flex-basis: 100%; margin: 4px 0 0 0; font-size: 15px; color: var(--accent); }
+
+/* ---------- Menos texto (9/12/2026) ----------
+   La frase del cuestionario va chica y en gris, como dato de referencia, no
+   como bajada; la tarjeta lleva una sola frase, como el IVE. */
+.enunciado { font-size: 16px; line-height: 1.35; color: var(--text-muted); margin: -8px 0 14px 0; }
+.enunciado em { color: var(--text); }
+.result-aclaracion { display: block; margin-top: 0.35rem; font-size: 16px; line-height: 1.4; color: var(--text-muted); }
+.result-text strong { display: block; }
+.ficha-datos { font-size: 15px; color: var(--text-muted); }
+.resumen .enunciado { font-size: 15px; margin-bottom: 10px; }
+@media (max-width: 640px) {
+  .enunciado { font-size: 15px; margin-top: -4px; }
+  .result-aclaracion { font-size: 15px; }
+}
