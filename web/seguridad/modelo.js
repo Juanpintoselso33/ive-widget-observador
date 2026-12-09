@@ -276,6 +276,23 @@
     return flecha + " este perfil está " + Math.abs(diff) + "pp " + posicion;
   }
 
+  /**
+   * La versión CORTA de la línea contra el promedio, la que muestra la web.
+   *
+   * Afirma exactamente en los mismos casos que `brechaNacional()` —la de
+   * Streamlit— y en los demás no dice nada: cuando el margen no alcanza, la
+   * web no explica por qué no afirma, simplemente no afirma. Así la tarjeta
+   * queda en una línea (pedido de Juan, 9/12/2026: "texto por demás") sin
+   * perder el resguardo. La paridad verifica que afirme en los mismos perfiles.
+   */
+  function brechaCorta(probR, nacionalR, iv, brechaIv) {
+    var larga = brechaNacional(probR, nacionalR, iv, brechaIv);
+    if (larga.indexOf("este perfil está") === -1) return "";
+    var diff = probR - nacionalR;
+    return " · este perfil está " + Math.abs(diff) + "pp " +
+      (diff > 0 ? "por encima" : "por debajo");
+  }
+
   /** Lo que se publica para un perfil: los textos y cifras de la tarjeta. */
   function textos(modelo, r) {
     var probR = redondear(r.prob);
@@ -285,6 +302,7 @@
       frase: interpretar(r.prob, r.intervalo, r.banda),
       nacional: formatoPct(modelo.prob_favor_nacional),
       brecha: brechaNacional(probR, nacionalR, r.intervalo, r.brecha),
+      brechaCorta: brechaCorta(probR, nacionalR, r.intervalo, r.brecha),
       signo: probR - nacionalR
     };
   }
@@ -369,6 +387,7 @@
     formatoPct: formatoPct,
     interpretar: interpretar,
     brechaNacional: brechaNacional,
+    brechaCorta: brechaCorta,
     textos: textos,
     cifraGrupo: cifraGrupo,
     pctNeutral: pctNeutral,

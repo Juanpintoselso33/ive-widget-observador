@@ -29,8 +29,9 @@
   <h1 class="main-title" id="titulo">&nbsp;</h1>
   <!-- El enunciado TEXTUAL del cuestionario: el widget mide el acuerdo con esa
        frase, y una paráfrasis cambiaría lo que el número significa. -->
-  <p class="subtitle enunciado">A los encuestados se les leyó esta frase: <em id="enunciado"></em>.</p>
-  <p class="subtitle" id="bajada">Entre uruguayos <em>con opinión formada</em> sobre el tema. Elegí un perfil:</p>
+  <p class="enunciado">Frase leída a los encuestados: <em id="enunciado"></em></p>
+  <!-- Las mismas palabras que el IVE, que eligió Tomer (19/9/2026). -->
+  <p class="subtitle">Seleccioná tus características:</p>
 
   <div class="campos" id="campos"></div>
 
@@ -51,18 +52,17 @@
          lector de pantalla no anuncia el porcentaje nuevo. -->
     <div class="result-card" role="status" aria-live="polite" aria-atomic="true">
       <div class="result-number">—</div>
+      <!-- UNA FRASE, como el IVE. La frase sobre la mayoría sólo afirma lo
+           que el margen sostiene (ver modelo.js: interpretar). -->
       <div class="result-text">
-        <span id="texto-largo">El modelo estima que, entre quienes tienen estas
-        características y <em>postura definida</em>, ese es el porcentaje que
-        declara <span id="afirma"></span>.<br></span>
         <strong id="frase"></strong>
+        <span class="result-aclaracion">Entre quienes tienen opinión formada. Es un ejercicio de
+        probabilidades, no una confirmación de tus posiciones.</span>
       </div>
       <div class="result-nacional">
         Promedio nacional:
-        <span class="result-nacional-value" id="nacional">—</span>
-        <span class="result-nacional-diff" id="brecha"></span>
+        <span class="result-nacional-value" id="nacional">—</span><span class="result-nacional-diff" id="brecha"></span>
       </div>
-      <div class="result-neutral" id="neutral"></div>
     </div>
 
     <!-- LO QUE ALARGA LA NOTA VA EN DESPLEGABLES (pedido de Tomer, 9/12/2026):
@@ -70,8 +70,6 @@
     <details class="desplegable" id="bloque-comparacion">
       <summary>Comparar con otros grupos</summary>
       <div class="cuerpo">
-        <p class="nota-grupos">Porcentaje que se declaró a favor en cada grupo
-        de la encuesta, sin ajustar por las demás características.</p>
         <div class="referencia-grupos" id="referencia-grupos"></div>
         <div id="comparacion"></div>
       </div>

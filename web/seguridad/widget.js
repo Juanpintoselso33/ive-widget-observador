@@ -60,21 +60,6 @@
     return l;
   }
 
-  function predictorLabel(cfg) {
-    var l = {
-      edad_30_44: "tener entre 30 y 44 años", edad_45_59: "tener entre 45 y 59",
-      edad_60_plus: "tener 60 o más", es_mujer: "el sexo",
-      educ_ter_incomp: "la terciaria incompleta", educ_ter_comp: "la terciaria completa",
-      victima_sin_violencia: "haber sido víctima sin violencia",
-      victima_con_violencia: "haber sido víctima con violencia",
-      victima_sin_dato: "no haber contestado sobre victimización",
-      es_montevideo: "vivir en Montevideo",
-      ideol_no_ubica: "no ubicarse en la escala ideológica"
-    };
-    cfg.ideol_tramos.forEach(function (t) { l["ideol_" + t[0]] = "ubicarse en " + t[3].toLowerCase(); });
-    return l;
-  }
-
   // ---------------------------------------------------------------------
   // Utilidades
   // ---------------------------------------------------------------------
@@ -231,7 +216,7 @@
     n.numero.textContent = t.numero;
     n.frase.textContent = t.frase;
     n.nacional.textContent = t.nacional;
-    n.brecha.textContent = t.brecha;
+    n.brecha.textContent = t.brechaCorta;
     // El color sigue al signo: azul arriba del promedio, naranja abajo. No
     // valora la medida, dice de qué lado del promedio cae el perfil.
     n.brecha.className = "result-nacional-diff" +
@@ -243,30 +228,12 @@
   function pintarPregunta(cfg, modelo, resumen) {
     document.getElementById("titulo").textContent = modelo.pregunta_titulo;
     document.getElementById("enunciado").textContent = "«" + modelo.pregunta_enunciado + "»";
-    var afirma = document.getElementById("afirma");  // la home no lo lleva
-    if (afirma) afirma.textContent = modelo.pregunta_afirma;
-    document.title = modelo.pregunta_titulo_corto + " | El Observador";
-
-    // La tasa de "no toma posición" es GENERAL, no por perfil: ese modelo
-    // tiene un pseudo-R² de 0,03 y personalizarlo mostraba ruido como dato.
-    // En la versión de la home no está: es texto que la caja no lleva.
-    var neutral = document.getElementById("neutral");
-    if (!neutral) {
-      // nada
-    } else if (modelo.prob_neutral_nacional !== undefined) {
-      neutral.innerHTML = "Aparte, <strong>" + M.pctNeutral(modelo.prob_neutral_nacional) +
-        "</strong> de los uruguayos no toman posición clara sobre el tema y quedan " +
-        "fuera de este cálculo.";
-    } else {
-      neutral.textContent = "";
-    }
-
     if (!resumen) {
       construirComparacion(document.getElementById("comparacion"), cfg, modelo);
       document.getElementById("metodologia").innerHTML = metodologiaHtml(cfg, modelo);
       document.getElementById("pie-completo").innerHTML =
-        "Fuente: " + esc(modelo.fuente || "Encuesta El Observador") + "<br>" +
-        esc(modelo.credito || "") + " · Modelo actualizado el " + esc(modelo.entrenado || "—");
+        "<strong>El Observador</strong> | " + esc(modelo.fuente || "Encuesta El Observador") +
+        "<br>" + esc(modelo.credito || "");
     }
   }
 
@@ -340,115 +307,46 @@
     raiz.appendChild(solapas);
     paneles.forEach(function (p) { raiz.appendChild(p); });
     raiz.appendChild(crear("div", "grupo-nota-ref",
-      "La diferencia es contra el promedio nacional de esta pregunta (" + nacionalR + "%)."));
+      "A favor en cada grupo de la encuesta, sin ajustar por lo demás. La diferencia es contra el promedio nacional (" + nacionalR + "%)."));
     activar(0);
   }
 
-  /** `_robustez_md`: qué efectos aguantan, desde la validación ordinal del JSON. */
-  function robustezHtml(cfg, modelo) {
-    var rob = modelo.robustez;
-    if (!rob) {
-      return "<p><strong>Qué sostiene y qué no.</strong> Para esta pregunta todavía no se " +
-        "corrió la validación sobre la escala completa de acuerdo, así que no hay nada " +
-        "verificado acá sobre qué efectos aguantan al estimarlos de otra manera. Leé el " +
-        "ordenamiento con esa reserva.</p>";
-    }
-    var L = predictorLabel(cfg);
-    var ocultos = cfg.predictores_ocultos;
-    function visibles(lista) {
-      return (lista || []).filter(function (p) { return ocultos.indexOf(p) === -1; })
-        .map(function (p) { return L[p] || p; });
-    }
-    var fragiles = visibles(rob.no_sostienen), firmes = visibles(rob.sostienen_top);
-    var partes = ["<strong>Qué sostiene y qué no.</strong> Estimado de otra manera —sobre la " +
-      "escala completa de acuerdo, sin excluir a los neutrales— " +
-      esc(rob.signos_coincidentes) + " de los " + esc(rob.n_predictores) +
-      " efectos mantienen el signo."];
-    if (firmes.length) partes.push("Los más grandes aguantan: " + esc(enumerar(firmes)) + ".");
-    if (fragiles.length) {
-      partes.push("<strong>" + (fragiles.length === 1 ? "Da vuelta el signo" : "Dan vuelta el signo") +
-        " según cómo se estime</strong>: " + esc(enumerar(fragiles)) + ". O sea que este " +
-        "widget no permite afirmar nada sobre eso, aunque el modelo le asigne un valor.");
-    } else {
-      partes.push("Ningún efecto cambia de signo entre las dos formas de estimar.");
-    }
-    return "<p>" + partes.join(" ") + "</p>";
-  }
-
-  /** La ficha técnica: `render_methodology()` en HTML. */
+  /**
+   * La ficha técnica, corta y para lectores: el molde del IVE ("¿Cómo
+   * funciona este modelo?", cinco puntos). El detalle técnico —calibración
+   * de cobertura, envolvente de especificación, validación ordinal— está en
+   * `widgets/seguridad/WIDGET_README.md`, que es donde lo leen los pares; en
+   * la nota sólo alargaba (Juan, 9/12/2026).
+   */
   function metodologiaHtml(cfg, modelo) {
     var info = modelo.model_info || {};
     var cob = modelo.cobertura_perfiles || {};
     var tam = modelo.tamanio_tramos_ideologicos || {};
-    var refs = modelo.referencias || {};
+    var neutral = modelo.prob_neutral_nacional;
     var extremos = cfg.ideol_tramos.filter(function (t) {
       return tam["ideol_" + t[0]] !== undefined && (t[0] === "izq_extrema" || t[0] === "der_extrema");
-    }).map(function (t) { return "<em>" + esc(t[3]) + "</em> (" + tam["ideol_" + t[0]] + " casos)"; });
-    var fragiles = extremos.length
-      ? "Los tramos más chicos son " + enumerar(extremos) + ": son los números más frágiles de esta página."
-      : "";
-    var referencias = Object.keys(refs).map(function (k) { return esc(k) + ": " + esc(refs[k]); }).join(", ");
+    }).map(function (t) { return esc(t[3].toLowerCase()) + " (" + tam["ideol_" + t[0]] + " casos)"; });
+    var orden = modelo.robustez
+      ? ""
+      : "<li>Todavía no se verificó qué diferencias entre grupos se sostienen con otra forma de " +
+        "estimar: tomá el orden con reserva.</li>";
 
-    return [
-      "<p>El porcentaje sale de una <strong>regresión logística ponderada</strong> ajustada sobre la " +
-      "encuesta de El Observador de seguridad pública (mayo de 2026), con el ponderador de diseño " +
-      "muestral <code>" + esc(info.ponderador || "w_norm") + "</code>.</p>",
-      "<ul>" +
-      "<li><strong>Encuestados:</strong> " + miles(info.n_encuesta) + "</li>" +
-      "<li><strong>Casos con postura definida:</strong> " + miles(info.n) + "</li>" +
-      "<li><strong>Tamaño efectivo (Kish):</strong> " + miles(info.n_efectivo_kish) + " — por la " +
-      "dispersión de los ponderadores, esas respuestas rinden como esa cantidad a efectos de " +
-      "precisión, bastante menos que el total nominal</li>" +
-      "<li><strong>Excluidos:</strong> " + miles(info.n_excluidos) + " (" + miles(info.n_neutrales_explicitos) +
-      " contestaron \"ni de acuerdo ni en desacuerdo\" y " + miles(info.n_sin_respuesta) + " no contestaron)</li>" +
-      "<li><strong>Pseudo-R² de McFadden:</strong> " + num(info.mcfadden_r2) + "</li>" +
-      "<li><strong>Categorías de referencia:</strong> " + referencias + "</li>" +
-      "</ul>",
-      "<p>El resultado es <strong>condicional a tener postura definida</strong>: quien contesta " +
-      "\"ni de acuerdo ni en desacuerdo\" queda fuera del cálculo principal.</p>",
-      "<p>Son <strong>correlaciones estadísticas de una encuesta, no predicciones sobre una persona " +
-      "concreta ni relaciones de causa y efecto</strong>. Dos personas con el mismo perfil pueden " +
-      "opinar distinto: el modelo describe tendencias de grupo, y las separa de manera moderada.</p>",
-      "<p><strong>Cuidado con los perfiles poco frecuentes.</strong> " + miles(cob.posibles) +
-      " combinaciones se pueden elegir acá, pero sólo " + miles(cob.observados) + " aparecen en la " +
-      "encuesta, y apenas " + miles(cob.con_30_o_mas) + " tienen 30 casos o más. El modelo es aditivo " +
-      "y estima las que faltan combinando información de perfiles parecidos, no observándolas: cuanto " +
-      "más inusual sea la combinación elegida, más extrapolación hay detrás del número y más ancho es " +
-      "su intervalo.</p>",
-      "<p><strong>El porcentaje es una estimación, y es imprecisa.</strong> Conviene leerlo como una " +
-      "orientación —\"este perfil se inclina bastante en contra\"— y no como una medición exacta. El " +
-      "margen real es amplio: con unas 600 respuestas efectivas repartidas entre más de mil " +
-      "combinaciones posibles, para un perfil típico el número podría moverse alrededor de diez o " +
-      "quince puntos para cada lado. No es un defecto que se pueda corregir con un modelo mejor; es lo " +
-      "que da una encuesta de este tamaño cuando se la parte en tantos grupos.</p>",
-      "<p>Ese margen se calcula para cada perfil y <strong>es el que decide qué dice esta página</strong>, " +
-      "aunque no se muestre. Cuando es tan ancho que el perfil podría estar de cualquiera de los dos " +
-      "lados, el widget no dice de qué lado está la mayoría; y cuando no alcanza para sostener que el " +
-      "perfil difiere del promedio nacional, lo dice en vez de afirmar la diferencia. O sea que las " +
-      "frases que sí aparecen ya están filtradas por la incertidumbre.</p>",
-      "<p><strong>El margen no es sólo el de la muestra: también cubre el desacuerdo entre modelos.</strong> " +
-      "Cuánto se movería el número con otra muestra es una parte. La otra es que la forma del modelo no " +
-      "está dada: se probaron nueve maneras razonables de escribirlo —agregando interacciones entre " +
-      "ideología y educación, entre educación y edad, y así— y la encuesta no alcanza para decidir cuál " +
-      "es mejor. Distintas maneras dan números distintos para un mismo perfil, y el margen se estira " +
-      "hasta contener lo que dicen todas. En tres de las cuatro preguntas casi no cambia nada; en pena " +
-      "de muerte movió 113 de los 1.008 perfiles.</p>",
-      "<p><strong>Y está calibrado contra su propia cobertura.</strong> Se tomó el modelo como si fuera " +
-      "el mundo, se simularon resultados desde él y se rehízo todo el procedimiento doscientas veces " +
-      "por pregunta. Con el 95% clásico, el margen contenía el valor verdadero entre el 90% y el 93% de " +
-      "las veces, no el 95%. Ahora se pide un percentil más ancho, calibrado por esa simulación. El " +
-      "promedio llega al 95%, pero es un promedio: hay combinaciones poco frecuentes donde sigue " +
-      "quedando corto.</p>",
-      "<p><strong>Sobre la escala ideológica.</strong> La pregunta fue: <em>\"en una escala donde cero " +
-      "es la extrema izquierda y 10 es la extrema derecha, ¿dónde se ubicaría usted?\"</em>. Va de 0 a " +
-      "10, así que <strong>el 5 es el punto medio exacto</strong>, y es la respuesta más elegida: un " +
-      "tercio de los encuestados se ubica ahí. Los siete tramos son los que trae la base etiquetada de " +
-      "la encuesta, simétricos alrededor de ese centro, para que \"extrema izquierda\" y \"extrema " +
-      "derecha\" abarquen lo mismo y se puedan comparar. " + fragiles + "</p>",
-      robustezHtml(cfg, modelo),
-      "<p>Las tasas por grupo de la comparación son descriptivas de la muestra, no efectos ajustados: " +
-      "mezclan el efecto propio del grupo con el de todo lo demás que lo acompaña.</p>"
-    ].join("");
+    return "<p>Este widget usa un <strong>modelo de regresión logística</strong> entrenado con la " +
+      "encuesta de seguridad pública de El Observador, la UMAD y Juan Pablo Ferreira (mayo de 2026), " +
+      "ponderada para representar a la población.</p><ul>" +
+      "<li>El porcentaje es entre quienes tienen <strong>opinión formada</strong>" +
+      (neutral !== undefined ? ": el " + M.pctNeutral(neutral) + " que no toma posición queda afuera" : "") +
+      ".</li>" +
+      "<li>Describe tendencias de grupo, no predice qué piensa una persona ni explica causas.</li>" +
+      "<li>Con unas " + miles(info.n_efectivo_kish) + " respuestas efectivas el margen es amplio. No se " +
+      "muestra, pero decide lo que dice la tarjeta: si no alcanza, no afirma de qué lado está la " +
+      "mayoría ni que el perfil difiera del promedio.</li>" +
+      "<li>De " + miles(cob.posibles) + " combinaciones posibles, " + miles(cob.observados) +
+      " aparecen en la encuesta; las demás se estiman a partir de perfiles parecidos." +
+      (extremos.length ? " Los grupos más chicos son " + enumerar(extremos) + "." : "") + "</li>" +
+      orden + "</ul>" +
+      "<p class=\"ficha-datos\">" + miles(info.n_encuesta) + " encuestados · " + miles(info.n) +
+      " con opinión formada · pseudo-R² " + num(info.mcfadden_r2) + "</p>";
   }
 
   // ---------------------------------------------------------------------
@@ -590,11 +488,10 @@
 
     if (resumen) {
       w.classList.add("resumen");
-      ["bloque-comparacion", "bloque-metodologia", "pie-completo", "texto-largo", "neutral"]
+      ["bloque-comparacion", "bloque-metodologia", "pie-completo"]
         .forEach(function (id) { document.getElementById(id).remove(); });
-      document.getElementById("bajada").textContent = "Elegí un perfil:";
       var pie = document.getElementById("pie-caja");
-      pie.textContent = "Entre quienes tienen postura definida. Encuesta El Observador-UMAD-Ferreira, mayo de 2026.";
+      pie.textContent = "Encuesta El Observador-UMAD-Ferreira, mayo de 2026.";
       if (nota) {
         var a = crear("a", "enlace-nota", "Ver la nota completa →");
         a.href = nota;

@@ -109,7 +109,8 @@ process.stdout.write(JSON.stringify(perfiles.map(p => {
   const r = M.resultado(cfg, modelo, p);
   const t = M.textos(modelo, r);
   return {prob: r.prob, intervalo: r.intervalo, banda: r.banda, brecha: r.brecha,
-          numero: t.numero, frase: t.frase, nacional: t.nacional, linea: t.brecha};
+          numero: t.numero, frase: t.frase, nacional: t.nacional, linea: t.brecha,
+          corta: t.brechaCorta};
 })));
 """
 
@@ -143,6 +144,15 @@ def test_la_grilla_completa_publica_lo_mismo_en_python_y_en_js(slug, tmp_path):
             for x, y in zip(a[clave], b[clave]):
                 peor = max(peor, abs(x - y))
         textos = [c for c in ("numero", "frase", "nacional", "linea") if a[c] != b[c]]
+        # La web muestra la línea CORTA: tiene que afirmar exactamente donde
+        # afirma la de Streamlit, con la misma cifra, y callar en el resto.
+        if "este perfil está" in a["linea"]:
+            esperada = " · " + a["linea"].split(" ", 1)[1]
+        else:
+            esperada = ""
+        if b["corta"] != esperada:
+            textos.append("corta")
+            a = {**a, "corta": esperada}
         if (textos or peor > 1e-9) and len(fallos) < 5:
             fallos.append((p, textos, {c: (a[c], b[c]) for c in textos}, peor))
 
