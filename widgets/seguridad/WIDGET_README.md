@@ -605,6 +605,23 @@ El código de embed, ya con esa URL puesta y con las alturas medidas para
 escritorio y celular, está en
 [`docs/embed/seguridad-widget-embed.html`](../../docs/embed/seguridad-widget-embed.html).
 
+### Versión estática (GitHub Pages)
+
+Desde el 9/12/2026 hay una versión sin servidor en `web/seguridad/`, publicada en
+https://juanpintoselso33.github.io/ive-widget-observador/seguridad/ — mismo
+patrón que `web/ive/`. El embed para el diario está en
+[`docs/embed/seguridad-widget-estatico.html`](../../docs/embed/seguridad-widget-estatico.html).
+
+- `web/seguridad/datos/` es una EXPORTACIÓN de `modelos/`: después de reentrenar
+  o regenerar la envolvente, `python scripts/exportar_seguridad_web.py`. La CI
+  de Pages corre `--verificar` y no publica si quedó vieja.
+- `modelo.js` es un porte literal de `model.py` y de las frases de
+  `components.py`; `web/seguridad/tests/test_paridad.py` lo compara en los
+  4.032 resultados (punto, intervalo, banda, brecha y textos).
+- URL: `?pregunta=<slug>` fija una pregunta sin selector (una nota por
+  pregunta, pedido de Tomer); `&resumen=1` es la versión de la home;
+  `&nota=https://…elobservador.com.uy/…` le agrega el enlace a la nota.
+
 ## Correr
 
 ```bash
