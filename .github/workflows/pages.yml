@@ -17,6 +17,10 @@ on:
       - 'widgets/ive/model_coefficients.json'
       # Lo mismo para el widget de seguridad: sus modelos y el exportador.
       - 'widgets/seguridad/modelos/**'
+      # Y el código que define los números y las frases: la paridad compara
+      # contra él, así que un cambio acá tiene que volver a probar el JS.
+      - 'widgets/seguridad/*.py'
+      - 'shared/config.py'
       - 'scripts/exportar_seguridad_web.py'
       - '.github/workflows/pages.yml'
   # Para poder republicar a mano sin tener que tocar un archivo.
@@ -91,7 +95,7 @@ jobs:
           IVE_EXIGIR_NAVEGADOR=1 python -m pytest web/ive/tests/ -q
           # La paridad de seguridad recorre los 4.032 resultados con 10.000
           # réplicas cada uno en Python puro: tarda un par de minutos.
-          IVE_EXIGIR_NAVEGADOR=1 python -m pytest web/seguridad/tests/ -q
+          IVE_EXIGIR_NAVEGADOR=1 IVE_EXIGIR_NODE=1 python -m pytest web/seguridad/tests/ -q
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

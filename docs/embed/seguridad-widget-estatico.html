@@ -56,7 +56,11 @@
 
 <!-- 2) PARA LA HOME — escritorio y móvil, el mismo código.
      Reemplazar DIRECCION-DE-LA-NOTA por la URL de la nota cuando exista
-     (o borrar `&nota=…` entero si no va enlace). -->
+     (o borrar `&nota=…` entero si no va enlace). Si la URL trae `?`, `&` o
+     `#` (por ejemplo parámetros utm), hay que pegarla CODIFICADA —en la
+     consola del navegador: encodeURIComponent("https://…")—; si no, se corta
+     en el primer `&` y el enlace queda incompleto. Una URL limpia de nota
+     (https://www.elobservador.com.uy/nacional/…-n1234567) va tal cual. -->
 <div class="seguridad-embed"
      data-src="https://juanpintoselso33.github.io/ive-widget-observador/seguridad/?pregunta=pena_muerte&resumen=1&nota=DIRECCION-DE-LA-NOTA"></div>
 <noscript>

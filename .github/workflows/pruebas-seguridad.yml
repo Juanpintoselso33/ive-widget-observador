@@ -1,0 +1,32 @@
+# Las pruebas del widget estático de seguridad EN CADA PR.
+#
+# `pages.yml` sólo corre al pushear a master: ahí la paridad frena el deploy,
+# pero recién después del merge. Esto la corre antes, sin publicar nada.
+name: Pruebas del widget de seguridad
+
+on:
+  pull_request:
+    paths:
+      - 'web/seguridad/**'
+      - 'widgets/seguridad/**'
+      - 'shared/config.py'
+      - 'scripts/exportar_seguridad_web.py'
+      - '.github/workflows/pruebas-seguridad.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Datos exportados al día
+        run: python scripts/exportar_seguridad_web.py --verificar
+      - name: Paridad y navegador
+        run: |
+          python -m pip install --quiet pytest playwright
+          IVE_EXIGIR_NAVEGADOR=1 IVE_EXIGIR_NODE=1 python -m pytest web/seguridad/tests/ -q

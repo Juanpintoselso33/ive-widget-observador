@@ -26,6 +26,7 @@ Python puro. Es el precio de no comparar contra una muestra.
 import importlib.util
 import itertools
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -52,6 +53,10 @@ from widgets.seguridad.model import (  # noqa: E402
     intervalo_brecha,
 )
 
+# En la CI (`IVE_EXIGIR_NODE=1`) no tener Node es un error, no un salteo: si
+# no, la paridad quedaba "verde" sin haber comparado nada.
+if os.environ.get("IVE_EXIGIR_NODE") and shutil.which("node") is None:
+    raise RuntimeError("IVE_EXIGIR_NODE=1 y no hay node en el PATH")
 necesita_node = pytest.mark.skipif(
     shutil.which("node") is None, reason="hace falta node para correr el JS"
 )

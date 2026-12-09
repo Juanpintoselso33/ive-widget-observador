@@ -603,6 +603,12 @@
         pintarPregunta(cfg, m, resumen);
         actualizar();
         w.classList.remove("cargando");
+      }, function (e) {
+        // Una carga que falla cuando el lector ya eligió otra pregunta no es
+        // un error de lo que está viendo: se ignora. Sin esto, un fallo tardío
+        // de B tapaba con el aviso de error a C, que había cargado bien.
+        if (mio !== pedido) return;
+        throw e;
       });
     }
 

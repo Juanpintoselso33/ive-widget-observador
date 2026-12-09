@@ -165,3 +165,30 @@ def test_el_iframe_sigue_la_altura_al_abrir_y_cerrar(navegador, base, ancho):
     vuelta, _ = alturas()
     assert abs(vuelta - cerrado) <= 2
     pg.close()
+
+
+def test_un_fallo_tardio_de_otra_pregunta_no_tapa_la_que_se_ve(navegador, base):
+    """
+    Clic en B (que tarda y falla) y enseguida en C (que carga bien). Cuando B
+    termina de fallar, el lector está viendo C: no puede aparecer el error.
+    """
+    pg, _ = _abrir(navegador, f"{base}/seguridad/", 390)
+
+    def falla_tarde(ruta):
+        pg.wait_for_timeout(1500)
+        ruta.abort()
+
+    pg.route("**/datos/cadena_perpetua.json", falla_tarde)
+    # Las otras ya están en caché del prefetch; cadena perpetua se pide de
+    # nuevo porque la ruta intercepta antes de la caché del navegador sólo si
+    # todavía no bajó: se fuerza vaciando la caché del widget con una recarga.
+    pg.reload()
+    pg.wait_for_selector("#widget:not([hidden])", timeout=20000)
+    pg.click('#selector-pregunta [data-slug="cadena_perpetua"]')
+    pg.click('#selector-pregunta [data-slug="pena_muerte"]')
+    pg.wait_for_function("document.getElementById('titulo').textContent.includes('pena de muerte')")
+    pg.wait_for_timeout(2500)
+    assert pg.is_visible("#widget")
+    assert pg.is_hidden("#error")
+    assert "pena de muerte" in pg.text_content("#titulo")
+    pg.close()
