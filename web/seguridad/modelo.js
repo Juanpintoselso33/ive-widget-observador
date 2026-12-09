@@ -289,6 +289,25 @@
     };
   }
 
+  /**
+   * Una celda de la comparación por grupos: `render_comparisons()`. La
+   * diferencia es contra el promedio nacional, sobre los valores YA
+   * redondeados, que son los que se ven.
+   */
+  function cifraGrupo(valor, nacional) {
+    var d = redondear(valor) - redondear(nacional);
+    return {
+      valor: redondear(valor) + "%",
+      delta: d ? (d > 0 ? "+" : "−") + Math.abs(d) + "pp" : "igual al promedio",
+      signo: d
+    };
+  }
+
+  /** El «Aparte, N%» de los que no toman posición: el `:.0f` de Python. */
+  function pctNeutral(v) {
+    return redondear(v) + "%";
+  }
+
   // ---------------------------------------------------------------------
   // Versión pedida por la URL
   // ---------------------------------------------------------------------
@@ -351,6 +370,8 @@
     interpretar: interpretar,
     brechaNacional: brechaNacional,
     textos: textos,
+    cifraGrupo: cifraGrupo,
+    pctNeutral: pctNeutral,
     MARCA_ABSTENCION: MARCA_ABSTENCION,
     parametroActivo: parametroActivo,
     preguntaFija: preguntaFija,

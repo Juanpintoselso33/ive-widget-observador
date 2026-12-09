@@ -663,3 +663,31 @@ body {
   grid-template-rows: repeat(2, auto);
   grid-template-columns: minmax(214px, 1fr) minmax(200px, 1fr) minmax(214px, 1fr);
 }
+
+/* La ayuda es un botón (se lee en celular tocándola) con el aspecto del
+   signo de pregunta de siempre. */
+button.ayuda { background: none; padding: 0; font-family: inherit; }
+button.ayuda:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+button.ayuda[aria-expanded="true"] { color: var(--solid); border-color: var(--solid); }
+/* Un globo FLOTANTE debajo del desplegable: metido en el flujo empujaba la
+   otra celda de la fila (los campos se alinean al pie). Se ancla al borde
+   de afuera de su columna para no salirse del marco. */
+.campo { position: relative; }
+.ayuda-texto {
+  position: absolute;
+  top: calc(100% + 6px);
+  z-index: 5;
+  width: max(100%, 260px);
+  max-width: calc(100vw - 2rem);
+  padding: 0.6rem 0.75rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 5px 6px var(--card-shadow);
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--input-text);
+}
+.campo:nth-child(-n+3) .ayuda-texto { left: 0; }
+.campo:nth-child(n+4) .ayuda-texto { right: 0; }
+.aviso-selector { flex-basis: 100%; margin: 4px 0 0 0; font-size: 15px; color: var(--accent); }

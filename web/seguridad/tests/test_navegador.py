@@ -192,3 +192,42 @@ def test_un_fallo_tardio_de_otra_pregunta_no_tapa_la_que_se_ve(navegador, base):
     assert pg.is_hidden("#error")
     assert "pena de muerte" in pg.text_content("#titulo")
     pg.close()
+
+
+def test_si_falla_al_cambiar_de_pregunta_se_queda_la_que_se_veia(navegador, base):
+    pg, _ = _abrir(navegador, f"{base}/seguridad/", 390)
+    pg.route("**/datos/cadena_perpetua.json", lambda r: r.abort())
+    pg.reload()
+    pg.wait_for_selector("#widget:not([hidden])", timeout=20000)
+    titulo = pg.text_content("#titulo")
+    pg.click('#selector-pregunta [data-slug="cadena_perpetua"]')
+    pg.wait_for_selector(".aviso-selector:not([hidden])", timeout=10000)
+    assert pg.is_visible("#widget") and pg.is_hidden("#error")
+    assert pg.text_content("#titulo") == titulo
+    assert pg.get_attribute('[data-slug="politico_mano_dura"]', "aria-checked") == "true"
+    # Y se puede volver a intentar: sin la ruta que falla, carga.
+    pg.unroute("**/datos/cadena_perpetua.json")
+    pg.click('#selector-pregunta [data-slug="cadena_perpetua"]')
+    pg.wait_for_function("document.getElementById('titulo').textContent.includes('cadena perpetua')")
+    assert pg.is_hidden(".aviso-selector")
+    pg.close()
+
+
+def test_un_slug_mal_escrito_es_un_error_y_no_otra_pregunta(navegador, base):
+    pg = navegador.new_page(viewport={"width": 390, "height": 900})
+    pg.goto(f"{base}/seguridad/?pregunta=pena_de_muerte")
+    pg.wait_for_selector("#error:not([hidden])", timeout=20000)
+    assert "pena_de_muerte" in pg.text_content("#error")
+    assert pg.is_hidden("#widget")
+    pg.close()
+
+
+def test_la_ayuda_se_abre_tocandola(navegador, base):
+    pg, _ = _abrir(navegador, f"{base}/seguridad/?pregunta=pena_muerte", 390)
+    assert pg.is_hidden("#ayuda-victima")
+    pg.click("#campo-victima >> xpath=.. >> button.ayuda")
+    assert pg.is_visible("#ayuda-victima")
+    assert "12 meses" in pg.text_content("#ayuda-victima")
+    pg.click("#campo-victima >> xpath=.. >> button.ayuda")
+    assert pg.is_hidden("#ayuda-victima")
+    pg.close()

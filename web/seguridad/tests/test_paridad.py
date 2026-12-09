@@ -245,3 +245,33 @@ def test_el_enlace_a_la_nota_solo_va_al_diario(url, esperado):
         capture_output=True, text=True, check=True,
     ).stdout
     assert json.loads(salida) == esperado
+
+
+@necesita_node
+@pytest.mark.parametrize("slug", C.SLUGS)
+def test_la_comparacion_por_grupos_y_los_neutrales_son_los_de_python(slug):
+    """
+    Lo que la tarjeta y el desplegable muestran fuera del perfil: el «Aparte,
+    N%» y cada cifra de grupo con su diferencia. Python: el `:.0f` de
+    `render_result_card` y la cuenta de `render_comparisons`.
+    """
+    m = load_model(slug)
+    nac = m["prob_favor_nacional"]
+    esperado = {"neutral": f"{m['prob_neutral_nacional']:.0f}%", "grupos": {}}
+    for k, v in m["stats_by_group"].items():
+        d = round(v) - round(nac)
+        delta = (f"{'+' if d > 0 else '−'}{abs(d)}pp" if d else "igual al promedio")
+        esperado["grupos"][k] = [f"{round(v)}%", delta]
+    js = r"""
+      const fs = require('fs'), path = require('path');
+      const M = require(path.join(process.argv[1], 'modelo.js')).ModeloSeguridad;
+      const m = JSON.parse(fs.readFileSync(path.join(process.argv[1], 'datos', process.argv[2] + '.json'), 'utf8'));
+      const g = {};
+      for (const [k, v] of Object.entries(m.stats_by_group)) {
+        const c = M.cifraGrupo(v, m.prob_favor_nacional); g[k] = [c.valor, c.delta];
+      }
+      process.stdout.write(JSON.stringify({neutral: M.pctNeutral(m.prob_neutral_nacional), grupos: g}));
+    """
+    salida = subprocess.run(["node", "-e", js, str(_WEB), slug],
+                            capture_output=True, text=True, check=True).stdout
+    assert json.loads(salida) == esperado

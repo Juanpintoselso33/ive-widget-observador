@@ -136,10 +136,24 @@
       var lab = crear("label", null, campo[1]);
       lab.setAttribute("for", id);
       if (campo[2]) {
-        var ayuda = crear("span", "ayuda", "?");
+        // Un botón y no un `span` con `title`: el `title` no se ve en un
+        // celular, y ahí la ayuda es la única forma de leer la escala
+        // ideológica o la pregunta completa de victimización. Al tocarlo
+        // abre el texto debajo de la etiqueta; vuelve a tocarlo y se cierra.
+        var ayuda = crear("button", "ayuda", "?");
+        ayuda.type = "button";
         ayuda.title = campo[2];
-        ayuda.setAttribute("aria-label", campo[2]);
-        ayuda.setAttribute("role", "img");
+        ayuda.setAttribute("aria-label", "Ayuda: " + campo[1]);
+        ayuda.setAttribute("aria-expanded", "false");
+        var texto = crear("div", "ayuda-texto", campo[2]);
+        texto.id = "ayuda-" + clave;
+        texto.hidden = true;
+        ayuda.setAttribute("aria-controls", texto.id);
+        ayuda.addEventListener("click", function (e) {
+          e.preventDefault();  // dentro del <label> enfocaría el desplegable
+          texto.hidden = !texto.hidden;
+          this.setAttribute("aria-expanded", texto.hidden ? "false" : "true");
+        });
         lab.appendChild(ayuda);
       }
 
@@ -157,6 +171,9 @@
 
       div.appendChild(lab);
       div.appendChild(sel);
+      // El texto de ayuda va DEBAJO del desplegable: arriba corría el
+      // desplegable y desalineaba la fila al abrirlo.
+      if (campo[2]) div.appendChild(texto);
       contenedor.appendChild(div);
     });
   }
@@ -237,8 +254,8 @@
     if (!neutral) {
       // nada
     } else if (modelo.prob_neutral_nacional !== undefined) {
-      neutral.innerHTML = "Aparte, <strong>" + M.redondear(modelo.prob_neutral_nacional) +
-        "%</strong> de los uruguayos no toman posición clara sobre el tema y quedan " +
+      neutral.innerHTML = "Aparte, <strong>" + M.pctNeutral(modelo.prob_neutral_nacional) +
+        "</strong> de los uruguayos no toman posición clara sobre el tema y quedan " +
         "fuera de este cálculo.";
     } else {
       neutral.textContent = "";
@@ -294,13 +311,12 @@
         var v = stats[k];
         var celda = crear("div", "grupo-celda");
         celda.appendChild(crear("div", "grupo-celda-label", labels[k]));
-        celda.appendChild(crear("div", "grupo-celda-valor", M.redondear(v) + "%"));
-        // Sobre los valores ya redondeados, que son los que se ven.
-        var dd = M.redondear(v) - nacionalR;
-        celda.appendChild(dd
-          ? crear("div", "grupo-celda-delta grupo-celda-delta--" + (dd > 0 ? "sube" : "baja"),
-                  (dd > 0 ? "+" : "−") + Math.abs(dd) + "pp")
-          : crear("div", "grupo-celda-delta", "igual al promedio"));
+        // La cifra y la diferencia salen de modelo.js, donde la paridad las
+        // compara contra el Python.
+        var c = M.cifraGrupo(v, modelo.prob_favor_nacional);
+        celda.appendChild(crear("div", "grupo-celda-valor", c.valor));
+        celda.appendChild(crear("div", "grupo-celda-delta" +
+          (c.signo ? " grupo-celda-delta--" + (c.signo > 0 ? "sube" : "baja") : ""), c.delta));
         panel.appendChild(celda);
       });
 
@@ -550,6 +566,13 @@
     var q = new URLSearchParams(window.location.search);
     var resumen = M.parametroActivo(q.getAll("resumen"));
     var fija = M.preguntaFija(cfg, q.getAll("pregunta"));
+    // Un `?pregunta=` que no existe es un error del embed, no un pedido de
+    // las cuatro con selector: caer al selector en silencio publicaba otra
+    // pregunta en la nota sin que nadie lo notara (lo marcó la revisión).
+    if (!fija && q.getAll("pregunta").length) {
+      throw new Error("no existe la pregunta «" + q.getAll("pregunta").pop() +
+        "»; las válidas son " + cfg.preguntas.map(function (x) { return x.slug; }).join(", "));
+    }
     var nota = M.enlaceNota(q.getAll("nota"));
     var slug = fija || cfg.pregunta_defecto;
 
@@ -592,6 +615,10 @@
     }
 
     var pedido = 0;
+    var slugVisible = null;
+    var avisoSelector = crear("p", "aviso-selector", "No se pudo cargar esa pregunta. Probá de nuevo.");
+    avisoSelector.setAttribute("role", "alert");
+    avisoSelector.hidden = true;
     function elegir(s) {
       if (marcar) marcar(s);
       var mio = ++pedido;
@@ -600,6 +627,8 @@
         if (mio !== pedido) return;  // el lector ya eligió otra
         if (m.pregunta_slug !== s) throw new Error("el archivo de «" + s + "» es de otra pregunta");
         modelo = m;
+        slugVisible = s;
+        avisoSelector.hidden = true;
         pintarPregunta(cfg, m, resumen);
         actualizar();
         w.classList.remove("cargando");
@@ -616,7 +645,18 @@
     var marcar = null;
     if (!fija) {
       marcar = construirSelector(document.getElementById("selector-pregunta"), cfg, slug,
-        function (s) { elegir(s).catch(error); });
+        function (s) {
+          elegir(s).catch(function (e) {
+            // Si ya se ve una pregunta, un fallo al cambiar a otra (un corte
+            // de red en el celular) NO tira el widget entero: se queda la que
+            // estaba, con un aviso, y se puede volver a intentar.
+            if (!modelo) return error(e);
+            marcar(slugVisible);
+            w.classList.remove("cargando");
+            avisoSelector.hidden = false;
+          });
+        });
+      document.getElementById("selector-pregunta").appendChild(avisoSelector);
     } else {
       document.getElementById("selector-pregunta").remove();
     }
