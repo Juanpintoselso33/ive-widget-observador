@@ -166,7 +166,7 @@ def render_inputs():
                  "modelo sólo puede estimar sobre esas dos categorías.",
         )
         educ_sel = st.selectbox(
-            "Nivel educativo", options=list(EDUC_UI_TO_CODE), index=1,
+            "Nivel educativo", options=list(EDUC_UI_TO_CODE), index=2,
             help="El máximo nivel que alcanzaste",
         )
 
