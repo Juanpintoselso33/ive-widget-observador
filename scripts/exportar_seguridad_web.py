@@ -58,7 +58,7 @@ CLAVES_MODELO = (
 INDICES_DEFECTO = {
     "tramo_edad": 1,      # 30-44 años
     "es_mujer": 0,        # Hombre
-    "nivel_educ": 1,      # Terciaria incompleta
+    "nivel_educ": 2,      # Terciaria completa o más
     "ideologia": C.IDEOLOGIA_INDICE_DEFECTO,
     "victima": 0,         # No
     "es_montevideo": 1,   # Interior
