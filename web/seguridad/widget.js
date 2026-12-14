@@ -12,6 +12,9 @@
      ?pregunta=pena_muerte   una sola, sin selector (las notas de a una)
      ?resumen=1              la versión corta para la home
      &nota=https://…         en la home, enlace a la nota ampliada
+     ?home=1                 la caja de la portada (pedido de Tomer, 14/12/2026):
+                             corta en la barra, sin tarjeta, y abajo una línea
+                             "Ingrese aquí para ver más detalles" con `&nota=`
    =========================================================================== */
 
 (function () {
@@ -463,7 +466,10 @@
 
   function iniciar(cfg) {
     var q = new URLSearchParams(window.location.search);
-    var resumen = M.parametroActivo(q.getAll("resumen"));
+    var home = M.parametroActivo(q.getAll("home"));
+    // La caja de portada es una versión resumida más corta: hereda todo lo
+    // del resumen y además corta después de la barra.
+    var resumen = home || M.parametroActivo(q.getAll("resumen"));
     var fija = M.preguntaFija(cfg, q.getAll("pregunta"));
     // Un `?pregunta=` que no existe es un error del embed, no un pedido de
     // las cuatro con selector: caer al selector en silencio publicaba otra
@@ -493,7 +499,23 @@
         .forEach(function (id) { document.getElementById(id).remove(); });
       var pie = document.getElementById("pie-caja");
       pie.textContent = "Encuesta El Observador-UMAD-Ferreira, mayo de 2026.";
-      if (nota) {
+      if (home) {
+        w.classList.add("home");
+        // Sin tarjeta, el porcentaje lo anuncia la pastilla de la barra.
+        var tarjeta = w.querySelector(".result-card");
+        tarjeta.parentNode.removeChild(tarjeta);
+        var pastilla = w.querySelector(".prob-label");
+        pastilla.setAttribute("role", "status");
+        pastilla.setAttribute("aria-live", "polite");
+        pie.textContent = "";
+        pie.className = "pie-home";
+        if (nota) {
+          var mas = crear("a", "enlace-home", "Ingrese aquí para ver más detalles");
+          mas.href = nota;
+          mas.target = "_top";
+          pie.appendChild(mas);
+        }
+      } else if (nota) {
         var a = crear("a", "enlace-nota", "Ver la nota completa →");
         a.href = nota;
         // La home es la página que embebe: el enlace tiene que reemplazarla,
@@ -561,7 +583,7 @@
 
     return elegir(slug).then(function () {
       w.hidden = false;
-      if (resumen) acomodarResumen();
+      if (resumen && !home) acomodarResumen();
       ajustarLetraDesplegables();
       vigilarAltura();
       // Con selector, las otras tres se bajan después de mostrar la primera,
