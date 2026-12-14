@@ -135,6 +135,28 @@ def test_la_home_no_trae_desplegables_y_el_enlace_solo_va_al_diario(navegador, b
     pg.close()
 
 
+@pytest.mark.parametrize("ancho", [320, 390, 600])
+def test_la_caja_de_portada_corta_en_la_barra_y_lleva_a_la_nota(navegador, base, ancho):
+    """`?home=1` (Tomer, 14/12/2026): título, campos y barra; sin tarjeta; abajo
+    "Ingrese aquí para ver más detalles" con el enlace a la nota."""
+    nota = "https://www.elobservador.com.uy/nacional/x-n1"
+    pg, errores = _abrir(navegador, f"{base}/seguridad/?pregunta=pena_muerte&home=1&nota={nota}", ancho)
+    assert not errores
+    assert pg.query_selector(".result-card") is None
+    assert pg.query_selector("#bloque-metodologia") is None
+    assert pg.text_content(".prob-label").strip().endswith("%")
+    assert pg.text_content(".enlace-home").strip() == "Ingrese aquí para ver más detalles"
+    assert pg.get_attribute(".enlace-home", "href") == nota
+    assert pg.get_attribute(".enlace-home", "target") == "_top"
+    assert pg.evaluate("document.documentElement.scrollWidth") <= ancho
+    # Cambiar un campo mueve la barra.
+    antes = pg.text_content(".prob-label")
+    pg.select_option("#campos select >> nth=0", index=3)
+    pg.wait_for_timeout(200)
+    assert pg.text_content(".prob-label") != antes
+    pg.close()
+
+
 @pytest.mark.parametrize("ancho", [390, 1440])
 def test_el_iframe_sigue_la_altura_al_abrir_y_cerrar(navegador, base, ancho):
     pg = navegador.new_page(viewport={"width": ancho, "height": 900})

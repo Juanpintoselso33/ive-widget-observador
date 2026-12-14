@@ -704,3 +704,11 @@ button.ayuda[aria-expanded="true"] { color: var(--solid); border-color: var(--so
   .enunciado { font-size: 15px; margin-top: -4px; }
   .result-aclaracion { font-size: 15px; }
 }
+
+/* Caja de portada (`?home=1`, pedido de Tomer 14/12/2026): título, campos y
+   barra; abajo una sola línea con el enlace a la nota. En escritorio van dos
+   lado a lado (media columna), en celular una abajo de la otra. */
+.home .banda { padding-bottom: 6px; }
+.home .prob-bar-wrapper { margin-bottom: 4px; }
+.home .pie-home { margin-top: 10px; padding-top: 0.6rem; border-top: 1px solid var(--border); font-size: 16px; }
+.home .enlace-home { font-weight: 600; color: var(--primary); text-decoration: underline; }
