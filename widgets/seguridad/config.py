@@ -106,7 +106,7 @@ PREGUNTAS = {
         "columna": "var_233 | Votaria politico de mano dura",
         "enunciado": "Votaría a un político que promoviera castigos más duros para los delincuentes",
         "etiqueta": "Votar a un político de mano dura",
-        "titulo": "¿Quiénes votarían a un político de mano dura?",
+        "titulo": "¿Cuán probable es que votes a un político de mano dura?",
         "titulo_corto": "¿Votarías mano dura?",
         "afirma": "votar a un político que promueva castigos más duros para los delincuentes",
     },
@@ -115,7 +115,7 @@ PREGUNTAS = {
         "enunciado": ("Una persona que ha sido condenada por tres delitos graves debería "
                       "recibir cadena perpetua sin posibilidad de libertad condicional"),
         "etiqueta": "Cadena perpetua por tres delitos graves",
-        "titulo": "¿Quiénes apoyan la cadena perpetua en Uruguay?",
+        "titulo": "¿Cuán probable es que apoyes la cadena perpetua?",
         "titulo_corto": "¿Apoyás la cadena perpetua?",
         "afirma": ("estar de acuerdo con la cadena perpetua sin libertad condicional "
                    "para quien fue condenado por tres delitos graves"),
@@ -124,7 +124,7 @@ PREGUNTAS = {
         "columna": "var_229 | Pena de muerte por homicidio",
         "enunciado": "Una persona condenada por homicidio debería recibir la pena de muerte",
         "etiqueta": "Pena de muerte por homicidio",
-        "titulo": "¿Quiénes apoyan la pena de muerte en Uruguay?",
+        "titulo": "¿Cuán probable es que apoyes la pena de muerte?",
         "titulo_corto": "¿Apoyás la pena de muerte?",
         "afirma": "estar de acuerdo con que una persona condenada por homicidio reciba la pena de muerte",
     },
@@ -133,7 +133,7 @@ PREGUNTAS = {
         "enunciado": ("Quienes están presos merecen la humillación, intimidación y "
                       "degradación que allí puedan recibir"),
         "etiqueta": "Humillación a los presos",
-        "titulo": "¿Quiénes creen que los presos merecen humillación?",
+        "titulo": "¿Cuán probable es que creas que los presos merecen humillación?",
         "titulo_corto": "¿Los presos merecen humillación?",
         "afirma": ("estar de acuerdo con que quienes están presos merecen la humillación, "
                    "intimidación y degradación que allí puedan recibir"),
