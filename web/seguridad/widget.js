@@ -227,7 +227,6 @@
 
   function pintarPregunta(cfg, modelo, resumen) {
     document.getElementById("titulo").textContent = modelo.pregunta_titulo;
-    document.getElementById("enunciado").textContent = "«" + modelo.pregunta_enunciado + "»";
     if (!resumen) {
       construirComparacion(document.getElementById("comparacion"), cfg, modelo);
       document.getElementById("metodologia").innerHTML = metodologiaHtml(cfg, modelo);
@@ -331,7 +330,9 @@
       : "<li>Todavía no se verificó qué diferencias entre grupos se sostienen con otra forma de " +
         "estimar: tomá el orden con reserva.</li>";
 
-    return "<p>Este widget usa un <strong>modelo de regresión logística</strong> entrenado con la " +
+    return "<p class=\"ficha-enunciado\">Frase leída a los encuestados: <em>«" +
+      esc(modelo.pregunta_enunciado) + "»</em>. El porcentaje es la proporción que se declara de acuerdo.</p>" +
+      "<p>Este widget usa un <strong>modelo de regresión logística</strong> entrenado con la " +
       "encuesta de seguridad pública de El Observador, la UMAD y Juan Pablo Ferreira (mayo de 2026), " +
       "ponderada para representar a la población.</p><ul>" +
       "<li>El porcentaje es entre quienes tienen <strong>opinión formada</strong>" +
